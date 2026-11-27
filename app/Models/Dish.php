@@ -49,18 +49,21 @@ class Dish extends Model
 
     public function scopeFilter(Builder $query, array $filters): Builder
     {
+        $priceMin = $filters['price_min'] ?? $filters['min_price'] ?? null;
+        $priceMax = $filters['price_max'] ?? $filters['max_price'] ?? null;
+
         $query
             ->when(
                 $filters['category_id'] ?? null,
                 fn (Builder $q, $categoryId) => $q->where('category_id', $categoryId)
             )
             ->when(
-                isset($filters['price_min']) && $filters['price_min'] !== '',
-                fn (Builder $q) => $q->where('price', '>=', $filters['price_min'])
+                $priceMin !== null && $priceMin !== '',
+                fn (Builder $q) => $q->where('price', '>=', $priceMin)
             )
             ->when(
-                isset($filters['price_max']) && $filters['price_max'] !== '',
-                fn (Builder $q) => $q->where('price', '<=', $filters['price_max'])
+                $priceMax !== null && $priceMax !== '',
+                fn (Builder $q) => $q->where('price', '<=', $priceMax)
             )
             ->when(
                 $filters['search'] ?? null,
@@ -75,8 +78,8 @@ class Dish extends Model
             );
 
         $allowedSorts = ['price', 'name', 'created_at'];
-        $sortBy = $filters['sort_by'] ?? 'created_at';
-        $sortDir = strtolower((string) ($filters['sort_dir'] ?? 'desc')) === 'asc' ? 'asc' : 'desc';
+        $sortBy = $filters['sort'] ?? $filters['sort_by'] ?? 'created_at';
+        $sortDir = strtolower((string) ($filters['order'] ?? $filters['sort_dir'] ?? 'desc')) === 'asc' ? 'asc' : 'desc';
 
         if (! in_array($sortBy, $allowedSorts, true)) {
             $sortBy = 'created_at';
